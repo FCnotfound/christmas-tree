@@ -1,1 +1,267 @@
-christmas_particle_tree.html
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071525">
+
+<title>Merry Christmas · 圣诞快乐</title>
+<meta name="description" content="一棵特别的圣诞树，为你送上专属圣诞祝福。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="🎄 Merry Christmas！圣诞快乐">
+<meta property="og:description" content="点亮一棵圣诞树，领取属于你的圣诞祝福。">
+<meta property="og:image" content="https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=1200">
+<meta property="og:url" content="">
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;overflow-x:hidden;
+ background:radial-gradient(ellipse at center,#17364b,#071525 65%,#020812);
+ color:white;font-family:Arial,"Microsoft YaHei",sans-serif;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{
+ position:relative;z-index:2;min-height:100vh;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ padding:25px 16px;text-align:center;
+}
+.eyebrow{color:#e9c978;letter-spacing:5px;font-size:11px}
+h1{
+ font-family:Georgia,serif;font-size:clamp(32px,8vw,55px);
+ font-weight:400;letter-spacing:3px;color:#f3d98e;
+ text-shadow:0 0 25px #e9c86b;
+ margin:15px 0 8px;
+}
+.subtitle{color:#c5d6df;letter-spacing:2px;font-size:13px;margin-bottom:25px}
+.panel{
+ width:min(390px,94vw);padding:25px 21px;
+ background:#071626dd;border:1px solid #d7c27a66;
+ border-radius:18px;backdrop-filter:blur(12px);
+ box-shadow:0 15px 50px #0005;
+}
+input{
+ width:100%;padding:15px;border-radius:10px;
+ border:1px solid #ffffff55;background:#ffffff12;
+ color:white;font-size:16px;text-align:center;
+ outline:none;
+}
+input::placeholder{color:#b6c3ce}
+button{
+ width:100%;margin-top:13px;padding:14px;
+ border:0;border-radius:10px;
+ background:linear-gradient(110deg,#d9bd6b,#f5e5a7);
+ color:#172333;font-size:16px;font-weight:bold;
+ cursor:pointer;
+}
+button:active{transform:scale(.98)}
+.secondary{
+ background:#ffffff12;border:1px solid #ffffff55;color:white;
+}
+.result{display:none}
+.result h2{color:#f5d982;font-size:clamp(27px,7vw,38px)}
+.result p{line-height:1.9;color:#e2eaf0;font-size:15px}
+.linkbox{
+ margin-top:17px;padding:12px;border-radius:9px;
+ background:#ffffff12;border:1px solid #ffffff33;
+ font-size:12px;color:#e8dcae;overflow-wrap:anywhere;
+}
+.tiny{font-size:11px;color:#91a4b6;line-height:1.7}
+footer{margin-top:20px;font-size:10px;color:#8195a7;letter-spacing:2px}
+</style>
+</head>
+
+<body>
+<canvas id="sky"></canvas>
+
+<main>
+ <div class="eyebrow">DECEMBER · SEASON OF WONDERS</div>
+ <h1>Merry Christmas</h1>
+ <p class="subtitle">愿每一束微光，都照亮你的冬天</p>
+
+ <section class="panel" id="entry">
+  <p>🎄 输入你的名字，领取专属圣诞祝福</p>
+  <form id="form">
+   <input id="name" maxlength="20" placeholder="请输入你的名字" required>
+   <button type="submit">✨ 生成我的专属祝福</button>
+  </form>
+  <p class="tiny">每个人都值得拥有一份独一无二的圣诞祝福。</p>
+ </section>
+
+ <section class="panel result" id="result">
+  <div style="font-size:35px">🎄</div>
+  <h2 id="greeting"></h2>
+  <p>
+   愿这个冬天有温暖相伴，愿新的一年充满希望与惊喜。
+   愿你所期待的都有回应，所奔赴的都有收获。
+   愿平安、快乐与好运，始终陪伴在你身边。
+  </p>
+  <p style="color:#f0d994;letter-spacing:2px">
+   MAY YOUR DAYS BE MERRY & BRIGHT
+  </p>
+
+  <div class="linkbox" id="shareLink"></div>
+
+  <button onclick="copyLink()">📋 复制我的专属祝福链接</button>
+  <button class="secondary" onclick="shareWechat()">💬 分享给微信好友</button>
+  <p class="tiny" id="shareHint">
+   复制链接后，打开微信发送给朋友即可。
+  </p>
+  <button class="secondary" onclick="again()">重新制作祝福</button>
+ </section>
+
+ <footer>MADE WITH LOVE · CHRISTMAS 2026</footer>
+</main>
+
+<script>
+const canvas=document.getElementById("sky");
+const ctx=canvas.getContext("2d");
+let w,h,particles=[],snow=[];
+const colors=["#f5d982","#d8edc2","#8fc8a2","#ffffff","#c5d9ef"];
+
+function resize(){
+ w=innerWidth;h=innerHeight;
+ const dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=w*dpr;
+ canvas.height=h*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ particles=[];snow=[];
+
+ for(let i=0;i<850;i++){
+  let y=.12+Math.random()*.66;
+  let spread=(y-.08)*Math.min(w*.43,230);
+  particles.push({
+   x:w/2+(Math.random()*2-1)*spread,
+   y:y*h,
+   r:Math.random()*1.8+.5,
+   a:Math.random()*6.28,
+   speed:.006+Math.random()*.018,
+   color:colors[Math.floor(Math.random()*colors.length)]
+  });
+ }
+ for(let i=0;i<100;i++){
+  snow.push({
+   x:Math.random()*w,y:Math.random()*h,
+   r:Math.random()*2+.5,v:.3+Math.random()*1.1,
+   drift:(Math.random()-.5)*.3
+  });
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,w,h);
+
+ // 圣诞树粒子
+ for(let p of particles){
+  p.a+=p.speed;
+  let glow=.35+.65*(.5+.5*Math.sin(p.a));
+  ctx.globalAlpha=glow;
+  ctx.shadowBlur=p.r*5;
+  ctx.shadowColor=p.color;
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(p.x+Math.sin(p.a)*2,p.y,p.r,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ ctx.shadowBlur=0;
+
+ // 顶部星星
+ const cx=w/2,top=h*.13;
+ const pulse=1+Math.sin(Date.now()*.003)*.12;
+ ctx.save();
+ ctx.translate(cx,top-7);
+ ctx.scale(pulse,pulse);
+ ctx.shadowBlur=28;
+ ctx.shadowColor="#ffe9a0";
+ ctx.fillStyle="#fff1b8";
+ ctx.beginPath();
+ for(let i=0;i<10;i++){
+  let a=-Math.PI/2+i*Math.PI/5;
+  let r=i%2?7:17;
+  ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+ }
+ ctx.closePath();ctx.fill();
+ ctx.restore();
+
+ // 飘雪
+ ctx.fillStyle="#eaf5ff";
+ for(let s of snow){
+  s.y+=s.v;s.x+=s.drift;
+  if(s.y>h+5){s.y=-5;s.x=Math.random()*w}
+  if(s.x<0)s.x=w;
+  if(s.x>w)s.x=0;
+  ctx.globalAlpha=.5;
+  ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ requestAnimationFrame(draw);
+}
+
+// 生成专属链接
+function makeLink(name){
+ const url=new URL(window.location.href);
+ url.searchParams.set("name",name);
+ return url.toString();
+}
+
+// 显示祝福
+function showGreeting(name){
+ document.getElementById("greeting").textContent=name+"，圣诞快乐！";
+ document.getElementById("entry").style.display="none";
+ document.getElementById("result").style.display="block";
+ document.getElementById("shareLink").textContent=makeLink(name);
+}
+
+// 输入名字
+document.getElementById("form").addEventListener("submit",function(e){
+ e.preventDefault();
+ const name=document.getElementById("name").value.trim();
+ if(!name)return;
+ const url=makeLink(name);
+ history.pushState({}, "", url);
+ showGreeting(name);
+});
+
+// 自动读取链接里的名字
+const params=new URLSearchParams(window.location.search);
+const sharedName=params.get("name");
+if(sharedName && sharedName.trim()){
+ showGreeting(sharedName.trim().slice(0,20));
+}
+
+// 复制链接
+async function copyLink(){
+ const link=document.getElementById("shareLink").textContent;
+ try{
+  await navigator.clipboard.writeText(link);
+  document.getElementById("shareHint").textContent="✅ 已复制！现在可以粘贴到微信发送给朋友。";
+ }catch(e){
+  document.getElementById("shareHint").textContent="请长按上方链接并选择复制，再到微信发送。";
+ }
+}
+
+// 微信分享引导
+function shareWechat(){
+ const link=document.getElementById("shareLink").textContent;
+ copyLink();
+ document.getElementById("shareHint").textContent=
+ "专属链接已尝试复制！请打开微信，选择好友或群聊，粘贴发送。";
+}
+
+// 重新制作
+function again(){
+ history.pushState({}, "", window.location.pathname);
+ document.getElementById("result").style.display="none";
+ document.getElementById("entry").style.display="block";
+ document.getElementById("name").value="";
+}
+
+addEventListener("resize",resize);
+resize();
+draw();
+</script>
+</body>
+</html>
